@@ -63,7 +63,7 @@ Comparing recovered frequency and delay profiles on a single test realization (`
 
 ## Interpretability & Full-Window Limit (`M = 32` vs. `M = 64`)
 
-In the frequency domain, restricting echoes to $M < K$ induces strong correlation between neighboring subcarriers ($\mathbf{R}_{HH} \neq 2\mathbf{I}_{64}$), allowing self-attention layers to learn structured circular diagonal patterns (`M32`). When $M = K = 64$ with uniform power across all 64 taps, the frequency covariance collapses to an isotropic identity matrix ($\mathbf{R}_{HH} = 2\mathbf{I}_{64}$), leaving zero pairwise subcarrier correlation and causing pure frequency-domain attention to stagnate near uniform `1/64` weights:
+In the frequency domain, restricting echoes to `M < K` induces strong correlation between neighboring subcarriers ($\mathbf{R}_{HH} \neq 2\mathbf{I}_{64}$), allowing self-attention layers to learn structured circular diagonal patterns (`M32`). When `M = K = 64` with uniform power across all 64 taps, the frequency covariance collapses to an isotropic identity matrix ($\mathbf{R}_{HH} = 2\mathbf{I}_{64}$), leaving zero pairwise subcarrier correlation and causing pure frequency-domain attention to stagnate near uniform `1/64` weights:
 
 | Structured Attention (`max_delay = 32`) | Identifiability Limit (`max_delay = 64`) |
 | :---: | :---: |
