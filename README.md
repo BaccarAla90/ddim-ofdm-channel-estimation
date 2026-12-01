@@ -1,22 +1,25 @@
 # DDIM-Based Sparse OFDM Channel Estimation
 
-A PyTorch implementation of **Denoising Diffusion Implicit Models (DDIM)** with a **Transformer** denoiser for sparse multipath OFDM channel estimation. Trained purely on frequency-domain channel realizations, the model captures delay-domain sparsity ($L = 6$ active taps) within a bounded maximum delay spread ($M \in \{16, 32\}$) and outperforms classical linear estimators (LS, DFT-LS, and LMMSE).
+A PyTorch implementation of **Denoising Diffusion Implicit Models (DDIM)** with a **Transformer** denoiser for sparse multipath OFDM channel estimation. Trained purely on frequency-domain channel realizations, the model captures delay-domain sparsity ($L = 6$ active taps) within bounded maximum delay spreads ($M \in \{16, 32\}$) and outperforms classical linear estimators (LS, DFT-LS, and LMMSE).
 
-## System Model
+---
 
-* **Subcarriers ($K$):** $64$
-* **Multipath Sparsity ($L$):** $6$ active complex Rayleigh taps at random integer delays
-* **Maximum Delay Spread ($M$):** `max_delay = 16` and `max_delay = 32`
-* **Observation Model:** Frequency-domain AWGN channel $Y = H + N$
-* **Diffusion Schedule:** Variance-preserving forward process ($T = 1000$) with deterministic 50-step DDIM reverse sampling
+## Overview & Motivation
+
+In $K = 64$ subcarrier OFDM systems, multipath reflections arrive within a maximum delay spread $M$ ($16$ or $32$ taps), while energy is concentrated in only a few dominant propagation paths ($L = 6$ sparse taps):
+
+* **Least Squares (LS):** Raw noisy frequency observation $Y = H + N$ with no cross-subcarrier filtering.
+* **DFT-LS:** Projects the channel estimate onto the delay window $0 \dots M-1$, removing out-of-window noise ($l \ge M$) while passing all in-window noise.
+* **LMMSE:** Optimal *linear* estimator given the second-order frequency covariance $\mathbf{R}_{HH}$, but unable to exploit tap sparsity—shrinking active echoes while retaining noise in empty delay bins.
+* **DDIM Transformer (Ours):** Learns the full non-Gaussian channel prior across subcarriers, performing nonlinear sparse recovery that preserves active echoes while suppressing empty delay slots.
 
 ---
 
 ## System Model
 
 * **Subcarriers ($K$):** $64$
-* **Sparse Multipath Regime (`M16`, `M32`):** $L = 6$ active complex Rayleigh taps at random integer delays in $[0, M-1]$
-* **Dense Multipath Sanity Check (`L32`):** Contiguous Rayleigh taps across $[0, 31]$ (where linear LMMSE is theoretically optimal)
+* **Multipath Sparsity ($L$):** $6$ active complex Rayleigh taps at random integer delays in $[0, M-1]$
+* **Maximum Delay Spreads Evaluated:** `max_delay = 16` (`L16` / `M16`) and `max_delay = 32` (`L32` / `M32`)
 * **Observation Model:** Frequency-domain AWGN channel $Y = H + N$
 * **Diffusion Schedule:** Variance-preserving forward schedule ($T = 1000$) with deterministic 50-step DDIM reverse sampling
 
@@ -34,14 +37,12 @@ A PyTorch implementation of **Denoising Diffusion Implicit Models (DDIM)** with 
 | **5** | -5.04 | -8.04 | -8.76 | **-11.00** | **+2.24 dB** |
 | **10** | -10.04 | -13.04 | -13.10 | **-14.94** | **+1.84 dB** |
 
-![NMSE Comparison M32](plots/nmse_comparison_M32.png)
+### 2. NMSE Comparison Across Delay Spreads (`max_delay = 16` vs. `max_delay = 32`)
+Across both `max_delay = 16` and `max_delay = 32` (each with $L = 6$ sparse taps), the DDIM Transformer consistently outperforms LS, DFT-LS, and LMMSE:
 
-### 2. Tighter Delay Spread (`M16`) & Dense Channel Sanity Check (`L32`)
-Across a tighter sparse delay window (`M16`), DDIM maintains a consistent gain over LMMSE. On a fully dense channel (`L32`) where every tap in $[0, 31]$ is active, DDIM matches optimal LMMSE without degradation:
-
-| Sparse Regime (`M16`) | Dense Regime (`L32` — LMMSE Optimal) |
+| `max_delay = 16` ($L = 6$ Sparse Taps) | `max_delay = 32` ($L = 6$ Sparse Taps) |
 | :---: | :---: |
-| ![NMSE M16](plots/nmse_comparison_M16.png) | ![NMSE L32](plots/nmse_comparison_L32.png) |
+| ![NMSE Comparison 16](plots/nmse_comparison_L16.png) | ![NMSE Comparison 32](plots/nmse_comparison_L32.png) |
 
 ---
 
@@ -53,10 +54,10 @@ LMMSE applies a fixed linear slope across all in-window taps—attenuating true 
 ![Shrinkage Curve M32](plots/shrinkage_M32.png)
 
 ### 2. Sample Recovery & Reverse Diffusion Trajectory
-Comparing recovered frequency and delay profiles on a single test realization (`M32`), alongside how the 50-step DDIM loop progressively isolates the 6 active taps:
+Comparing recovered frequency and delay profiles on a single test realization (`max_delay = 32`), alongside how the 50-step DDIM loop progressively isolates the 6 active taps:
 
-![4-Panel Recovery M32](plots/4panel_ddim_dft_M32.png)
-![DDIM Trajectory M32](plots/ddim_traj_M32.jpg)
+![4-Panel Recovery](plots/4panel_ddim_dft_L32.png)
+![DDIM Trajectory M32](plots/ddim_traj_M32.png)
 
 ---
 
@@ -74,7 +75,7 @@ In the frequency domain, restricting echoes to $M < K$ induces strong correlatio
 
 ```text
 ├── config.py          # OFDM, diffusion, and Transformer hyperparameters
-├── dataset.py         # Synthetic sparse & dense multipath OFDM channel generator
+├── dataset.py         # Synthetic sparse multipath OFDM channel generator
 ├── transformer.py     # Multi-head self-attention denoiser with sinusoidal time embeddings
 ├── diffusion.py       # Variance-preserving noise schedule and deterministic DDIM sampler
 ├── train.py           # Training loop with AdamW and validation MSE tracking
